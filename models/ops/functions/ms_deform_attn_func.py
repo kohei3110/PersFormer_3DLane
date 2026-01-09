@@ -15,12 +15,23 @@ import torch.nn.functional as F
 from torch.autograd import Function
 from torch.autograd.function import once_differentiable
 
-import MultiScaleDeformableAttention as MSDA
+# The CUDA/C++ extension (built by models/ops) is optional.
+try:
+    import MultiScaleDeformableAttention as MSDA
+    MSDA_AVAILABLE = True
+except Exception:  # noqa: BLE001
+    MSDA = None  # type: ignore
+    MSDA_AVAILABLE = False
 
 
 class MSDeformAttnFunction(Function):
     @staticmethod
     def forward(ctx, value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights, im2col_step):
+        if not MSDA_AVAILABLE:
+            raise RuntimeError(
+                "MultiScaleDeformableAttention extension is not built. "
+                "Skip building models/ops only if you use the PyTorch fallback path."
+            )
         ctx.im2col_step = im2col_step
         output = MSDA.ms_deform_attn_forward(
             value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights, ctx.im2col_step)
@@ -30,6 +41,11 @@ class MSDeformAttnFunction(Function):
     @staticmethod
     @once_differentiable
     def backward(ctx, grad_output):
+        if not MSDA_AVAILABLE:
+            raise RuntimeError(
+                "MultiScaleDeformableAttention extension is not built. "
+                "Skip building models/ops only if you use the PyTorch fallback path."
+            )
         value, value_spatial_shapes, value_level_start_index, sampling_locations, attention_weights = ctx.saved_tensors
         grad_value, grad_sampling_loc, grad_attn_weight = \
             MSDA.ms_deform_attn_backward(
