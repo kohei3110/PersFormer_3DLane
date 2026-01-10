@@ -32,7 +32,7 @@ from models.PersFormer import PersFormer
 from models.networks import erfnet, GeoNet3D_ext
 from models.networks import Loss_crit
 from models.networks.feature_extractor import *
-from utils import eval_3D_lane, eval_3D_once
+from utils import eval_3D_lane
 from utils.utils import *
 
 # ddp related
@@ -87,6 +87,13 @@ class Runner:
         if 'openlane' in args.dataset_name:
             self.evaluator = eval_3D_lane.LaneEval(args)
         elif 'once' in args.dataset_name:
+            try:
+                from utils import eval_3D_once
+            except ModuleNotFoundError as e:
+                raise ModuleNotFoundError(
+                    "dataset_name='once' を使うには追加依存が必要です: "
+                    "`pip install munkres prettytable`"
+                ) from e
             self.evaluator = eval_3D_once.LaneEval()
         else:
             self.evaluator = eval_3D_lane.LaneEval(args)

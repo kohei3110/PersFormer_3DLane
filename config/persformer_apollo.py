@@ -18,11 +18,43 @@ import numpy as np
 import os
 import os.path as ops
 
+
+def _repo_root():
+    return ops.abspath(ops.join(ops.dirname(__file__), '..'))
+
+
+def _pick_apollo_split_dir(*candidates):
+    """Return a directory that contains train.json and test.json."""
+    for d in candidates:
+        if d and ops.isfile(ops.join(d, "train.json")) and ops.isfile(ops.join(d, "test.json")):
+            return d
+    return candidates[0]
+
+
+def _pick_apollo_image_root(*candidates):
+    """Return a directory that contains images/ subdir."""
+    for d in candidates:
+        if d and ops.isdir(ops.join(d, "images")):
+            return d
+    return candidates[0]
+
+
 def config(args):
     args.model_name = 'PersFormer'
     args.dataset_name = 'apollo'
-    args.dataset_dir = '/mnt/disk01/apollo/'
-    args.data_dir = '/mnt/disk01/apollo/'
+
+    repo_root = _repo_root()
+
+    args.dataset_dir = _pick_apollo_image_root(
+        ops.join(repo_root, 'dataset', 'Apollo_Sim_3D_Lane_Release'),
+        ops.join(repo_root, 'dataset', 'apolo'),  # fallback
+    )
+
+    args.data_dir = _pick_apollo_split_dir(
+        ops.join(repo_root, 'dataset', 'apolo', 'data_splits', 'standard'),
+        ops.join(repo_root, 'dataset', 'apolo', 'data_splits', 'illus_chg'),
+        ops.join(repo_root, 'dataset', 'apolo', 'data_splits', 'rare_subset'),
+    )
 
     if 'openlane' in args.dataset_name:
         openlane_config(args)
